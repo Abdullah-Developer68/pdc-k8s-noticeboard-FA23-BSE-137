@@ -5,6 +5,12 @@ const { Pool } = require('pg');
 
 const pool = new Pool({ max: 5, connectionTimeoutMillis: 5000 });
 
+// When the database pod restarts, idle connections in the pool are closed by the
+// server. Without this handler node-postgres throws and the whole web pod crashes.
+pool.on('error', (err) => {
+  console.error(`Idle database connection closed: ${err.message}`);
+});
+
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS notices (
     id          SERIAL PRIMARY KEY,

@@ -1,0 +1,173 @@
+[
+ {
+  "open": "k8s/08-web-hpa.yaml"
+ },
+ {
+  "terminal": true
+ },
+ {
+  "panel": "normal"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl apply -f k8s/08-web-hpa.yaml",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl get hpa -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "shot": "t17_apply_hpa"
+ },
+ {
+  "sleep": 45
+ },
+ {
+  "panel": "max"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl top pods -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl get hpa web-hpa -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "shot": "t18_hpa_idle"
+ },
+ {
+  "sleep": 120
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl get hpa,deployment -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl describe hpa web-hpa -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "shot": "t19_hpa_min_replicas"
+ },
+ {
+  "panel": "normal"
+ },
+ {
+  "open": "load-generator.yaml"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl apply -f load-generator.yaml",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl wait --for=condition=Ready pod/load-generator -n noticeboard --timeout=90s",
+  "timeout": 150
+ },
+ {
+  "cmd": "sleep 6",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl logs load-generator -n noticeboard --tail=6",
+  "timeout": 150
+ },
+ {
+  "shot": "t20_load_generator"
+ },
+ {
+  "panel": "max"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl get hpa web-hpa -n noticeboard --watch",
+  "nowait": true,
+  "settle": 3000
+ },
+ {
+  "sleep": 270
+ },
+ {
+  "shot": "t21_hpa_watch_up"
+ },
+ {
+  "keys": "Control+c"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl get pods -n noticeboard -l app=web -o wide",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl top pods -n noticeboard -l app=web",
+  "timeout": 150
+ },
+ {
+  "shot": "t22_pods_scaled_up"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl describe hpa web-hpa -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "shot": "t23_hpa_events_up"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl delete pod load-generator -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl get hpa web-hpa -n noticeboard --watch",
+  "nowait": true,
+  "settle": 3000
+ },
+ {
+  "sleep": 420
+ },
+ {
+  "shot": "t24_hpa_watch_down"
+ },
+ {
+  "keys": "Control+c"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl get hpa,deployment -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl get pods -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl describe hpa web-hpa -n noticeboard | sed -n '/Events:/,$p'",
+  "timeout": 150
+ },
+ {
+  "shot": "t25_hpa_scaled_down"
+ }
+]

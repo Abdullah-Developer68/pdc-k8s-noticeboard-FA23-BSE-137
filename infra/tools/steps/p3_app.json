@@ -1,0 +1,225 @@
+[
+ {
+  "web": "http://192.168.49.2:30080/",
+  "shot": "w01_app_empty"
+ },
+ {
+  "web": "http://192.168.49.2:30080/",
+  "shot": "w02_app_saved",
+  "actions": [
+   {
+    "fill": [
+     "#title",
+     "Final exam schedule published"
+    ]
+   },
+   {
+    "select": [
+     "#category",
+     "Exam"
+    ]
+   },
+   {
+    "fill": [
+     "#body",
+     "The final exam date sheet for BSE VII is now on the department portal."
+    ]
+   },
+   {
+    "click": "button[type=submit]"
+   },
+   {
+    "wait": 1500
+   }
+  ]
+ },
+ {
+  "web": "http://192.168.49.2:30080/",
+  "shot": "w03_app_list",
+  "actions": [
+   {
+    "fill": [
+     "#title",
+     "Winter break"
+    ]
+   },
+   {
+    "select": [
+     "#category",
+     "Holiday"
+    ]
+   },
+   {
+    "fill": [
+     "#body",
+     "The university will remain closed from 25 December to 1 January."
+    ]
+   },
+   {
+    "click": "button[type=submit]"
+   },
+   {
+    "wait": 1500
+   },
+   {
+    "fill": [
+     "#title",
+     "Inter-department cricket match"
+    ]
+   },
+   {
+    "select": [
+     "#category",
+     "Sports"
+    ]
+   },
+   {
+    "fill": [
+     "#body",
+     "BSE vs BCS on Friday at 2 PM on the main ground."
+    ]
+   },
+   {
+    "click": "button[type=submit]"
+   },
+   {
+    "wait": 1500
+   },
+   {
+    "fill": [
+     "#title",
+     "DevOps workshop: Kubernetes basics"
+    ]
+   },
+   {
+    "select": [
+     "#category",
+     "Event"
+    ]
+   },
+   {
+    "fill": [
+     "#body",
+     "Hands-on Minikube session in Lab 3 on Monday at 10 AM."
+    ]
+   },
+   {
+    "click": "button[type=submit]"
+   },
+   {
+    "wait": 1500
+   },
+   {
+    "wait": 800
+   }
+  ]
+ },
+ {
+  "terminal": true
+ },
+ {
+  "panel": "max"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "for i in $(seq 1 10); do curl -s http://$(minikube ip):30080/api/info; echo; done",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl get pods -n noticeboard -l app=web -o wide",
+  "timeout": 150
+ },
+ {
+  "shot": "t12_load_balancing"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl exec -n noticeboard deploy/postgres -- psql -U noticeboard -d noticeboard -c \"SELECT id, title, category, served_by, created_at::timestamp(0) FROM notices ORDER BY id;\"",
+  "timeout": 150
+ },
+ {
+  "shot": "t13_db_rows"
+ },
+ {
+  "panel": "normal"
+ },
+ {
+  "open": "k8s/04-db-deployment.yaml"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl delete -f k8s/04-db-deployment.yaml",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl wait --for=delete pod -l app=postgres -n noticeboard --timeout=120s",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl get pods,pvc -n noticeboard",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl get pv postgres-pv",
+  "timeout": 150
+ },
+ {
+  "shot": "t14_db_deleted"
+ },
+ {
+  "panel": "max"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl apply -f k8s/04-db-deployment.yaml",
+  "timeout": 200
+ },
+ {
+  "cmd": "kubectl rollout status deployment/postgres -n noticeboard --timeout=180s",
+  "timeout": 200
+ },
+ {
+  "cmd": "kubectl get pods -n noticeboard -l app=postgres",
+  "timeout": 200
+ },
+ {
+  "cmd": "kubectl exec -n noticeboard deploy/postgres -- psql -U noticeboard -d noticeboard -c \"SELECT id, title, category, served_by, created_at::timestamp(0) FROM notices ORDER BY id;\"",
+  "timeout": 200
+ },
+ {
+  "shot": "t15_data_persisted"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "minikube ssh -- sudo ls -l /data/noticeboard-postgres/pgdata",
+  "timeout": 150
+ },
+ {
+  "cmd": "kubectl exec -n noticeboard deploy/postgres -- psql -U noticeboard -d noticeboard -c \"SELECT pg_size_pretty(pg_database_size('noticeboard')) AS db_size;\"",
+  "timeout": 150
+ },
+ {
+  "shot": "t16_hostpath"
+ },
+ {
+  "web": "http://192.168.49.2:30080/",
+  "shot": "w04_app_after_restart",
+  "settle": 2000
+ },
+ {
+  "web": "https://github.com/Abdullah-Developer68/pdc-k8s-noticeboard-FA23-BSE-137",
+  "shot": "w05_github_repo",
+  "height": 900,
+  "settle": 2500
+ }
+]

@@ -1,0 +1,197 @@
+[
+ {
+  "open": "Dockerfile"
+ },
+ {
+  "terminal": true
+ },
+ {
+  "panel": "max"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "minikube version",
+  "timeout": 120
+ },
+ {
+  "cmd": "kubectl version",
+  "timeout": 120
+ },
+ {
+  "cmd": "minikube status",
+  "timeout": 120
+ },
+ {
+  "cmd": "kubectl get nodes -o wide",
+  "timeout": 120
+ },
+ {
+  "cmd": "minikube addons list | grep -E 'ADDON|metrics-server|storage-provisioner|default-storageclass'",
+  "timeout": 120
+ },
+ {
+  "shot": "t01_cluster"
+ },
+ {
+  "panel": "normal"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "docker build -t noticeboard-web:1.0 .",
+  "timeout": 400
+ },
+ {
+  "shot": "t02_docker_build"
+ },
+ {
+  "panel": "max"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "docker images noticeboard-web",
+  "timeout": 300
+ },
+ {
+  "cmd": "minikube image load noticeboard-web:1.0",
+  "timeout": 300
+ },
+ {
+  "cmd": "minikube image ls | grep noticeboard",
+  "timeout": 300
+ },
+ {
+  "shot": "t03_image_load"
+ },
+ {
+  "panel": "normal"
+ },
+ {
+  "open": "k8s/01-config.yaml"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl apply -f k8s/00-namespace.yaml -f k8s/01-config.yaml",
+  "timeout": 120
+ },
+ {
+  "cmd": "kubectl get namespace noticeboard && kubectl get configmap,secret -n noticeboard",
+  "timeout": 120
+ },
+ {
+  "shot": "t04_apply_ns_config"
+ },
+ {
+  "open": "k8s/03-db-pvc.yaml"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl apply -f k8s/02-db-pv.yaml -f k8s/03-db-pvc.yaml",
+  "timeout": 120
+ },
+ {
+  "cmd": "kubectl get pv,pvc -n noticeboard",
+  "timeout": 120
+ },
+ {
+  "shot": "t05_apply_pv_pvc"
+ },
+ {
+  "open": "k8s/04-db-deployment.yaml"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl apply -f k8s/04-db-deployment.yaml -f k8s/05-db-service.yaml",
+  "timeout": 200
+ },
+ {
+  "cmd": "kubectl rollout status deployment/postgres -n noticeboard --timeout=180s",
+  "timeout": 200
+ },
+ {
+  "cmd": "kubectl get deployment,pods,service -n noticeboard -l app=postgres -o wide",
+  "timeout": 200
+ },
+ {
+  "shot": "t06_apply_db"
+ },
+ {
+  "open": "k8s/06-web-deployment.yaml"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl apply -f k8s/06-web-deployment.yaml -f k8s/07-web-service.yaml",
+  "timeout": 200
+ },
+ {
+  "cmd": "kubectl rollout status deployment/web -n noticeboard --timeout=180s",
+  "timeout": 200
+ },
+ {
+  "shot": "t07_apply_web"
+ },
+ {
+  "panel": "max"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl get all -n noticeboard -o wide",
+  "timeout": 120
+ },
+ {
+  "shot": "t08_get_all"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl describe pvc postgres-pvc -n noticeboard",
+  "timeout": 120
+ },
+ {
+  "cmd": "kubectl exec -n noticeboard deploy/postgres -- df -h /var/lib/postgresql/data",
+  "timeout": 120
+ },
+ {
+  "shot": "t09_describe_pvc"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl describe service web-service -n noticeboard",
+  "timeout": 120
+ },
+ {
+  "cmd": "kubectl get endpointslices -n noticeboard",
+  "timeout": 120
+ },
+ {
+  "shot": "t10_web_service"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl logs -n noticeboard -l app=web --prefix --tail=3",
+  "timeout": 120
+ },
+ {
+  "shot": "t11_web_logs"
+ }
+]

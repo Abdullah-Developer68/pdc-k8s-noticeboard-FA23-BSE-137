@@ -1,0 +1,6 @@
+[
+ {"open": "Dockerfile"},
+ {"terminal": true},
+ {"cmd": "minikube status", "timeout": 60},
+ {"shot": "test_vscode"}
+]

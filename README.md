@@ -32,3 +32,20 @@ minikube service web-service -n noticeboard --url
 for i in $(seq 1 6); do curl -s -X POST "http://$(minikube ip):30080/api/load?mb=40&seconds=240"; echo; done
 kubectl get hpa web-hpa -n noticeboard --watch
 ```
+
+## How this was run for the report
+
+To keep the personal laptop untouched, the cluster ran on a temporary EC2 machine
+(`infra/pdc-a4-minikube.yaml`, CloudFormation stack `pdc-a4-minikube`, us-east-1). There is no SSH:
+commands go through SSM Run Command (`infra/tools/ssmrun.sh`).
+
+- VS Code ran in the browser (openvscode-server) on that machine, with this folder open.
+- `infra/tools/vsdrive.py` drove that VS Code headlessly with Playwright: it typed every command into the
+  integrated terminal and took the screenshots in `screenshots/`.
+- `report/build_report.py` builds the Word report from the COMSATS template.
+
+| Script | What it does |
+|--------|--------------|
+| `infra/tools/01_setup.sh` | Install kubectl and Minikube, clone the repo, start the cluster, enable metrics-server |
+| `infra/tools/02_tools.sh` | Install the browser VS Code and the port 8080 forwarder to the NodePort |
+| `infra/tools/phase.sh <steps>` | Run one screenshot phase from `infra/tools/steps/` and download the screenshots |

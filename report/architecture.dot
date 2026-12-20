@@ -1,0 +1,32 @@
+digraph G {
+  rankdir=TB; bgcolor="white"; pad=0.2; nodesep=0.45; ranksep=0.5; newrank=true;
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, fillcolor="#EAF1FB", color="#3B6FB6", penwidth=1.2];
+  edge [fontname="Arial", fontsize=9, color="#555555"];
+  user [label="Browser / curl\nhttp://<minikube-ip>:30080", fillcolor="#FFFFFF", color="#777777"];
+  subgraph cluster_host { label="EC2 host (Amazon Linux 2023, Docker)"; fontname="Arial"; fontsize=10; style="rounded,dashed"; color="#999999";
+    img [label="docker build\nnoticeboard-web:1.0", shape=box, fillcolor="#F2F2F2", color="#999999"];
+    subgraph cluster_mk { label="Minikube node (Kubernetes v1.37)  -  namespace: noticeboard"; fontname="Arial"; fontsize=10; style="rounded"; color="#3B6FB6";
+      websvc [label="web-service\nNodePort 80 -> 3000\n(port 30080)", fillcolor="#DCEBDD", color="#1F8A70"];
+      hpa [label="web-hpa\nmemory 70%\n1 - 7 replicas", fillcolor="#FFF4D6", color="#C9A227"];
+      web [label="Deployment web\npods: web-xxxx (1..7)\nNode.js + Express", fillcolor="#EAF1FB"];
+      cfg [label="ConfigMap + Secret\nPGHOST, PGUSER,\nPGPASSWORD", fillcolor="#F2F2F2", color="#999999"];
+      dbsvc [label="postgres-service\nClusterIP 5432", fillcolor="#DCEBDD", color="#1F8A70"];
+      db [label="Deployment postgres\n1 replica\npostgres:16-alpine", fillcolor="#EAF1FB"];
+      pvc [label="PVC postgres-pvc\n1Gi RWO", fillcolor="#F6E3E3", color="#B03A2E"];
+      pv [label="PV postgres-pv\nhostPath /data/\nnoticeboard-postgres", fillcolor="#F6E3E3", color="#B03A2E"];
+    }
+  }
+  {rank=same; websvc; hpa; cfg;}
+  {rank=same; web; dbsvc; db;}
+  {rank=same; img; pvc; pv;}
+  user -> websvc [label="HTTP"];
+  websvc -> web [label="load balanced"];
+  hpa -> web [label="scales", style=dashed];
+  cfg -> web [style=dotted, arrowhead=none];
+  web -> dbsvc [label="SQL"];
+  dbsvc -> db;
+  db -> pv [style=invis];
+  db -> pvc [label=" mount"];
+  pvc -> pv [label="bound"];
+  img -> web [label="minikube image load", style=dashed];
+}

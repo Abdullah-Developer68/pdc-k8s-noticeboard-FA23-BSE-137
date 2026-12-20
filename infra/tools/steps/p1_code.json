@@ -1,0 +1,66 @@
+[
+ {
+  "viewport": [
+   1600,
+   1250
+  ]
+ },
+ {
+  "open": "k8s/00-namespace.yaml"
+ },
+ {
+  "panel": "hide"
+ },
+ {
+  "open": "Dockerfile",
+  "shot": "c01_dockerfile"
+ },
+ {
+  "open": "src/server.js",
+  "shot": "c02_server_js"
+ },
+ {
+  "open": "src/db.js",
+  "shot": "c03_db_js"
+ },
+ {
+  "open": "k8s/00-namespace.yaml",
+  "shot": "c04_namespace"
+ },
+ {
+  "open": "k8s/01-config.yaml",
+  "shot": "c05_config_secret"
+ },
+ {
+  "open": "k8s/02-db-pv.yaml",
+  "shot": "c06_pv"
+ },
+ {
+  "open": "k8s/03-db-pvc.yaml",
+  "shot": "c07_pvc"
+ },
+ {
+  "open": "k8s/04-db-deployment.yaml",
+  "shot": "c08_db_deployment"
+ },
+ {
+  "open": "k8s/05-db-service.yaml",
+  "shot": "c09_db_service"
+ },
+ {
+  "open": "k8s/06-web-deployment.yaml",
+  "shot": "c10_web_deployment"
+ },
+ {
+  "open": "k8s/07-web-service.yaml",
+  "shot": "c11_web_service"
+ },
+ {
+  "open": "k8s/08-web-hpa.yaml",
+  "shot": "c12_hpa"
+ },
+ {
+  "open": "load-generator.yaml",
+  "shot": "c13_load_generator"
+ }
+]
