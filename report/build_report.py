@@ -114,7 +114,7 @@ def build(template, out):
         'pods, `db.init()` retries the connection up to 30 times before giving up. The complete source is in '
         'Appendix A.')
     r.figure(img('c02_server_js'), 'src/server.js open in VS Code')
-    r.figure(img('c03_db_js'), 'src/db.js: connection pool, table creation with retries, and queries')
+    r.figure(img('c03_db_js'), 'src/db.js: connection pool (with the error handler added in Section 8.1), table creation with retries, and queries')
 
     # ------------------------------------------------------------------ 3. Minikube
     r.h(1, '3. Setting Up the Minikube Cluster', page_break=True)
@@ -128,10 +128,11 @@ def build(template, out):
         'Enabled the metrics-server add-on, which the HPA needs to read pod memory: `minikube addons enable metrics-server`.',
         'Checked the versions, the cluster status, the node and the add-ons (figure below).',
     ])
-    r.code('curl -LO "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"\n'
-           'curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64\n'
-           'install kubectl ~/bin/kubectl && install minikube-linux-amd64 ~/bin/minikube\n'
-           'git clone https://github.com/Abdullah-Developer68/pdc-k8s-noticeboard-FA23-BSE-137.git\n'
+    r.code('mkdir -p ~/bin && cd ~/bin\n'
+           'curl -fsSLo kubectl "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"\n'
+           'curl -fsSLo minikube https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64\n'
+           "chmod +x kubectl minikube && echo 'export PATH=$HOME/bin:$PATH' >> ~/.bashrc\n"
+           'git clone https://github.com/Abdullah-Developer68/pdc-k8s-noticeboard-FA23-BSE-137.git ~/pdc-k8s-noticeboard-FA23-BSE-137\n'
            'minikube start --driver=docker --cpus=2 --memory=4096\n'
            'minikube addons enable metrics-server', title='Cluster setup commands')
     r.figure(img('t01_cluster'), 'minikube and kubectl versions, cluster status, the node and the enabled add-ons')
@@ -294,7 +295,12 @@ def build(template, out):
     r.figure(img('t10_web_service'), 'The web Service: NodePort 30080, and endpoints pointing at the three web pods')
     r.p('The `Endpoints` line and the EndpointSlice list the IPs of the three web pods (port 3000). These are '
         'the pods the Service sends traffic to.')
-    r.figure(img('t11_web_logs'), 'Logs of the web pods: each one connected to the database and started')
+    f_logs = r.figure(img('t11_web_logs'), 'Logs of the web pods: each one connected to the database and started')
+    r.p('One pod (`lvnd2`) logged `duplicate key value violates unique constraint` on its first attempt. All '
+        'three pods started at the same moment and ran `CREATE TABLE IF NOT EXISTS` together. PostgreSQL '
+        'does not guarantee that this statement is safe when run concurrently, so one of them lost the race. '
+        'The retry loop in `db.init()` tried again two seconds later, found the table and started normally. '
+        'This is exactly the situation the retry loop was written for.')
 
     # ------------------------------------------------------------------ 7. Testing
     r.h(1, '7. Testing the Application', page_break=True)
@@ -314,7 +320,8 @@ def build(template, out):
     r.h(2, '7.3 Data in the Database')
     r.figure(img('t13_db_rows'), 'The notices table in PostgreSQL, queried with psql inside the database pod')
     r.p('The `served_by` column shows that notices were saved by different web pods, and all of them wrote '
-        'to the same database through `postgres-service`.')
+        'to the same database through `postgres-service`. psql shows the times in UTC; the web page shows '
+        'the same times in Pakistan time (UTC+5), for example 01:24:30 UTC is 6:24:30 AM.')
 
     # ------------------------------------------------------------------ 8. Persistence
     r.h(1, '8. Verifying Data Persistence', page_break=True)
@@ -323,19 +330,20 @@ def build(template, out):
         'Deployment again and queried the table.')
     r.steps([
         'Deleted the Deployment: `kubectl delete -f k8s/04-db-deployment.yaml`, then waited for the pod to disappear.',
-        'Listed pods and claims: no PostgreSQL pod is left, but `postgres-pvc` is still `Bound` to `postgres-pv` (first figure below).',
+        'Listed pods and claims: no PostgreSQL pod is left, but `postgres-pvc` is still `Bound` to `postgres-pv` (first figure below). The web pods show `0/1` ready and 1 restart; Section 8.1 explains why.',
         'Applied the same manifest again and waited for the rollout. The new pod has a different name.',
         'Ran the same query: all four notices are still there, with the same ids and times.',
         'Listed `/data/noticeboard-postgres/pgdata` on the Minikube node: the PostgreSQL files are stored there.',
     ])
-    r.figure(img('t14_db_deleted'), 'After deleting the database Deployment, the PVC and PV still exist and are Bound')
+    f_del = r.figure(img('t14_db_deleted'), 'After deleting the database Deployment, the PVC and PV still exist and are Bound')
     r.figure(img('t15_data_persisted'), 'The recreated PostgreSQL pod (new name) still has all four notices')
     r.figure(img('t16_hostpath'), 'The PostgreSQL data files in the hostPath folder on the Minikube node')
     r.figure(img('w04_app_after_restart'), 'The web app still shows every notice after the database was recreated')
     r.h(2, '8.1 A Problem Found by This Test')
-    r.p('The data survived, but the cluster events from the test showed something else: while PostgreSQL was '
-        'down, the readiness probes of the web pods failed with `connect: connection refused`. That means the '
-        'Node.js process itself had stopped, so the web pods had restarted. The cause is in node-postgres: when '
+    r.p(f'The data survived, but Figure {f_del} shows something else: right after PostgreSQL was deleted, all '
+        'three web pods were `0/1` ready with `RESTARTS 1 (3s ago)`, and the cluster events show their '
+        'readiness probes failing with `connect: connection refused`. The Node.js process itself had stopped, '
+        'so Kubernetes had restarted the containers. The cause is in node-postgres: when '
         'the database server closes an idle pooled connection, the pool emits an `error` event, and with no '
         'listener for it Node.js ends the process. Kubernetes restarted the pods, so users only saw a short '
         'outage, but a database restart should not crash the web server.')
@@ -365,15 +373,18 @@ def build(template, out):
         ['Memory stayed high for a while after the test allocations were released',
          'Node.js frees memory only when its garbage collector runs',
          'Started Node with `--expose-gc` and called `global.gc()` after each release'],
-        ['With a 64Mi request, idle pods were already near the target',
-         'Each idle pod uses roughly 15 to 20 Mi, which is a large share of a small request',
-         'Set the request to 96Mi (idle is about 17%) and the limit to 384Mi so the load test cannot cause OOM kills'],
+        ['Choosing the memory request: the app reported about 67 MiB per pod (process RSS), which would be above 100% of a 64Mi request',
+         'metrics-server and the HPA use the container working set (about 16 to 18Mi when idle), not the RSS the process reports',
+         'Measured with `kubectl top`, then set the request to 96Mi (idle is about 18%) and the limit to 384Mi to leave room for the load test'],
+        [f'At start-up one web pod logged `duplicate key value violates unique constraint` (Figure {f_logs})',
+         'All three pods ran `CREATE TABLE IF NOT EXISTS` at the same moment, which PostgreSQL does not serialise',
+         'No change needed: the retry loop in `db.init()` retried after 2 s and the pod started normally'],
         ['Web pods restarted when the database pod was deleted (Section 8.1)',
          'node-postgres ends the process on an unhandled error from an idle pooled connection',
          'Added `pool.on(\'error\')` in db.js, rebuilt the image and verified that the pods no longer restart'],
-        ['During the HPA test the single web pod was OOM-killed twice (Section 9.3)',
-         'All load hit one pod before new replicas were ready, and it passed its 384Mi limit',
-         'Kubernetes restarted it on its own; the HPA then spread the load over 7 pods. A higher minReplicas would avoid it'],
+        ['During the HPA test the single web pod was OOM-killed once (Section 9.3)',
+         'All load hit the only replica before new replicas were ready, and it passed its 384Mi limit',
+         'Kubernetes restarted it on its own and the HPA then spread the load over 7 pods. A higher minReplicas would avoid it'],
         ['Keeping my own laptop unchanged',
          'Minikube needs Docker, a 4 GB node and several downloads',
          'Ran everything on a temporary EC2 machine (CloudFormation) with VS Code in the browser'],
@@ -447,7 +458,7 @@ def hpa_section(r):
 def hpa_body(r):
     r.h(2, '9.2 Applying the HPA')
     r.code('kubectl apply -f k8s/08-web-hpa.yaml\nkubectl get hpa -n noticeboard')
-    r.figure(img('t17_apply_hpa'), 'Creating the HPA. Right after creation the memory metric is not read yet')
+    r.figure(img('t17_apply_hpa'), 'Creating the HPA: two seconds later it already reads 17% average memory against the 70% target')
     r.figure(img('t18_hpa_idle'), 'kubectl top pods and the HPA status while the app is idle')
     r.figure(img('t19_hpa_min_replicas'), 'With low memory use, the HPA scaled the idle web Deployment down to its minimum')
     r.p('While the application is idle each web pod uses about 18Mi, which is 19% of its 96Mi request. '
@@ -465,12 +476,14 @@ def hpa_body(r):
         'stayed above 100%, but the HPA did not go further because `maxReplicas` is 7.')
     r.figure(img('t22_pods_scaled_up'), 'Seven web pods running, with memory use spread across them')
     r.p('`kubectl top` shows that the load is now spread over all seven pods (67Mi to 136Mi each). One pod, '
-        '`web-7666c498f-zlms6`, shows 2 restarts. The node\'s kernel log confirms the cause: '
-        '`Memory cgroup out of memory: Killed process ... (node) anon-rss:390460kB`. In the first minute it was '
-        'the only replica and received the whole load, so it went past its 384Mi limit before the new pods '
-        'were ready. Kubernetes restarted it on its own, and once the HPA had added pods the load was shared '
-        'and no more restarts happened. In production, a higher `minReplicas` or a lower target would give '
-        'more headroom for sudden load.')
+        '`web-7666c498f-zlms6`, shows 2 restarts. The first is the database-restart crash from Section 8.1. '
+        'The second, about four minutes before this screenshot, was an out-of-memory kill. The Minikube '
+        'node\'s kernel log records `Memory cgroup out of memory: Killed process ... (node) anon-rss:390460kB`, '
+        'which is just above the 384Mi limit. When the load generator started, this pod was the only replica '
+        'and received every request (all six log lines in the load generator figure name it). Its memory '
+        'grew past the limit before the new pods were ready. Kubernetes restarted it on its own, and once the '
+        'HPA had added pods the load was shared and there were no more restarts. In production, a higher '
+        '`minReplicas` would give more headroom for a sudden burst of load.')
     r.figure(img('t23_hpa_events_up'), 'kubectl describe hpa: the scaling events and their reasons')
     r.h(2, '9.4 Scaling Down After the Load Stops')
     r.code('kubectl delete pod load-generator -n noticeboard\n'
