@@ -14,4 +14,4 @@ COPY public/ ./public/
 
 USER node
 EXPOSE 3000
-CMD ["node", "src/server.js"]
+CMD ["node", "--expose-gc", "src/server.js"]

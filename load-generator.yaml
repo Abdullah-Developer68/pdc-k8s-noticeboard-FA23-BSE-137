@@ -1,0 +1,20 @@
+# Load generator for the HPA demo (not part of the application).
+# Every second it asks the web Service to make one pod hold 10 MiB for 60 s,
+# so the average memory use of the web pods rises while it runs.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: load-generator
+  namespace: noticeboard
+spec:
+  restartPolicy: Never
+  containers:
+    - name: load
+      image: busybox:1.37
+      command: ["/bin/sh", "-c"]
+      args:
+        - while true; do
+            wget -q -O- --post-data='' "http://web-service/api/load?mb=10&seconds=60";
+            echo;
+            sleep 1;
+          done

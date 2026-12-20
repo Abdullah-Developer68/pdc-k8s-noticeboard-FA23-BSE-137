@@ -58,7 +58,10 @@ app.post('/api/load', (req, res) => {
   const mb = Math.min(Number.parseInt(req.query.mb, 10) || 50, 200);
   const seconds = Math.min(Number.parseInt(req.query.seconds, 10) || 180, 900);
   for (let i = 0; i < mb; i++) held.push(Buffer.alloc(1048576, 1));
-  setTimeout(() => { held.splice(0, mb); }, seconds * 1000);
+  setTimeout(() => {
+    held.splice(0, mb);
+    if (global.gc) global.gc();   // return the memory now (node --expose-gc)
+  }, seconds * 1000);
   res.json({ pod: POD, allocatedMiB: mb, releaseAfterSeconds: seconds,
              rssMiB: Math.round(process.memoryUsage().rss / 1048576) });
 });
