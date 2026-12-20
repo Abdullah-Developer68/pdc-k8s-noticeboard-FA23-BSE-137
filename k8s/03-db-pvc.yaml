@@ -1,0 +1,17 @@
+# Persistent Volume Claim: the database pod asks for 1 GiB of storage.
+# storageClassName "manual" and the label selector bind it to postgres-pv.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: noticeboard
+spec:
+  storageClassName: manual
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  selector:
+    matchLabels:
+      app: postgres

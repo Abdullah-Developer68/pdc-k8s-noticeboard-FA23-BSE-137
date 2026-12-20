@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Notice Board</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Campus Notice Board</h1>
+      <p class="sub">CSC334 Assignment 4: Node.js + PostgreSQL on Minikube (Abdullah, FA23-BSE-137)</p>
+    </div>
+    <div class="pod" id="pod">Served by: ...</div>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Post a notice</h2>
+      <form id="form">
+        <input id="title" placeholder="Title" maxlength="120" required>
+        <select id="category">
+          <option>General</option><option>Exam</option><option>Event</option>
+          <option>Holiday</option><option>Sports</option>
+        </select>
+        <textarea id="body" placeholder="Details" rows="3" required></textarea>
+        <button type="submit">Publish notice</button>
+      </form>
+      <p id="msg" class="msg"></p>
+    </section>
+    <section>
+      <h2>Notices <span id="count" class="count"></span></h2>
+      <ul id="list"></ul>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

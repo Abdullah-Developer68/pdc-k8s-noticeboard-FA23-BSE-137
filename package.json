@@ -1,0 +1,19 @@
+{
+  "name": "pdc-k8s-noticeboard",
+  "version": "1.0.0",
+  "description": "Campus Notice Board (Node.js, Express, PostgreSQL) deployed on Minikube for CSC334 Assignment 4",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "author": "Abdullah (FA23-BSE-137)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "5.1.0",
+    "pg": "8.16.3"
+  }
+}

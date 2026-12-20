@@ -1,0 +1,18 @@
+# Persistent Volume: 1 GiB of storage on the Minikube node's disk.
+# The data stays in /data/noticeboard-postgres even if the database pod is deleted.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: postgres-pv
+  labels:
+    app: postgres
+spec:
+  storageClassName: manual
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  hostPath:
+    path: /data/noticeboard-postgres
+    type: DirectoryOrCreate

@@ -1,0 +1,63 @@
+# Web server: the Notice Board image built from the Dockerfile.
+# It starts with 3 replicas; the HPA (08-web-hpa.yaml) then manages the count.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: noticeboard
+  labels:
+    app: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: noticeboard-web:1.0
+          imagePullPolicy: IfNotPresent   # the image is built inside Minikube
+          ports:
+            - containerPort: 3000
+              name: http
+          envFrom:
+            - configMapRef:
+                name: noticeboard-config
+            - secretRef:
+                name: noticeboard-db-secret
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:              # the HPA computes memory utilization against this
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10

@@ -1,0 +1,17 @@
+# Database Service: a stable internal address (postgres-service:5432)
+# that only pods inside the cluster can reach.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service
+  namespace: noticeboard
+  labels:
+    app: postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432

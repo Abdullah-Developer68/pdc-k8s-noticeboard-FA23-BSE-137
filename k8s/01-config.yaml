@@ -1,0 +1,22 @@
+# Non-secret settings shared by the web server and the database server.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: noticeboard-config
+  namespace: noticeboard
+data:
+  PGHOST: "postgres-service"   # DNS name of the database Service
+  PGPORT: "5432"
+  PGDATABASE: "noticeboard"
+  PGUSER: "noticeboard"
+---
+# Database password. stringData is base64-encoded by Kubernetes when stored.
+# This is a local Minikube demo; a real cluster would load it from a secrets manager.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: noticeboard-db-secret
+  namespace: noticeboard
+type: Opaque
+stringData:
+  PGPASSWORD: "Nb-FA23-BSE-137-k8s"

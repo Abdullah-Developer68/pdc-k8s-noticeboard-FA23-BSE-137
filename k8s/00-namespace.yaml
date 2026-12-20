@@ -1,0 +1,7 @@
+# Namespace that holds every object of the Notice Board application.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: noticeboard
+  labels:
+    app.kubernetes.io/part-of: noticeboard
