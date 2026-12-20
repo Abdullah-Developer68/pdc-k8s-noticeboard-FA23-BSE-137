@@ -1,0 +1,94 @@
+[
+ {
+  "terminal": true
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "git pull -q && git log --oneline -1",
+  "timeout": 60
+ },
+ {
+  "viewport": [
+   1600,
+   1250
+  ]
+ },
+ {
+  "panel": "hide"
+ },
+ {
+  "open": "src/db.js",
+  "shot": "c03_db_js"
+ },
+ {
+  "viewport": [
+   1600,
+   1000
+  ]
+ },
+ {
+  "panel": "normal"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "git log --oneline -1",
+  "timeout": 400
+ },
+ {
+  "cmd": "docker build -q -t noticeboard-web:1.0 .",
+  "timeout": 400
+ },
+ {
+  "cmd": "minikube image load --overwrite=true noticeboard-web:1.0",
+  "timeout": 400
+ },
+ {
+  "cmd": "kubectl rollout restart deployment/web -n noticeboard",
+  "timeout": 400
+ },
+ {
+  "cmd": "kubectl rollout status deployment/web -n noticeboard --timeout=180s",
+  "timeout": 400
+ },
+ {
+  "shot": "t26_fix_rollout"
+ },
+ {
+  "panel": "max"
+ },
+ {
+  "clear": true
+ },
+ {
+  "cmd": "kubectl get pods -n noticeboard",
+  "timeout": 200
+ },
+ {
+  "cmd": "kubectl delete pod -n noticeboard -l app=postgres",
+  "timeout": 200
+ },
+ {
+  "cmd": "kubectl wait --for=condition=Ready pod -l app=postgres -n noticeboard --timeout=120s",
+  "timeout": 200
+ },
+ {
+  "cmd": "sleep 20; kubectl get pods -n noticeboard",
+  "timeout": 200
+ },
+ {
+  "cmd": "kubectl logs -n noticeboard deploy/web --tail=4",
+  "timeout": 200
+ },
+ {
+  "shot": "t27_fix_verified"
+ },
+ {
+  "web": "http://192.168.49.2:30080/",
+  "shot": "w06_app_after_fix",
+  "settle": 1500
+ }
+]

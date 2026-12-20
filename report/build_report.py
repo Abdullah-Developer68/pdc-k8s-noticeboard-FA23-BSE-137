@@ -332,6 +332,21 @@ def build(template, out):
     r.figure(img('t15_data_persisted'), 'The recreated PostgreSQL pod (new name) still has all four notices')
     r.figure(img('t16_hostpath'), 'The PostgreSQL data files in the hostPath folder on the Minikube node')
     r.figure(img('w04_app_after_restart'), 'The web app still shows every notice after the database was recreated')
+    r.h(2, '8.1 A Problem Found by This Test')
+    r.p('The data survived, but the cluster events from the test showed something else: while PostgreSQL was '
+        'down, the readiness probes of the web pods failed with `connect: connection refused`. That means the '
+        'Node.js process itself had stopped, so the web pods had restarted. The cause is in node-postgres: when '
+        'the database server closes an idle pooled connection, the pool emits an `error` event, and with no '
+        'listener for it Node.js ends the process. Kubernetes restarted the pods, so users only saw a short '
+        'outage, but a database restart should not crash the web server.')
+    r.p('I fixed it by adding an error handler to the pool in `src/db.js`. Then I rebuilt the image, '
+        'loaded it again with `--overwrite=true`, restarted the Deployment and repeated the test by deleting '
+        'the database pod.')
+    r.code("pool.on('error', (err) => {\n  console.error(`Idle database connection closed: ${err.message}`);\n});",
+           title='src/db.js (added)')
+    r.figure(img('t26_fix_rollout'), 'The fix in db.js; rebuilding the image, loading it and rolling out the web Deployment')
+    r.figure(img('t27_fix_verified'), 'Deleting the database pod again: the web pod keeps running (0 restarts) and only logs the closed connection')
+    r.figure(img('w06_app_after_fix'), 'The application keeps working after the database pod is replaced')
 
     # ------------------------------------------------------------------ 9. HPA
     hpa_section(r)
@@ -339,7 +354,7 @@ def build(template, out):
     # ------------------------------------------------------------------ 10. Problems
     r.h(1, '10. Problems Faced and Solutions', page_break=True)
     r.p('Before the final run shown in this report, I did a trial run to check every step. These are the '
-        'problems I found and how I solved them:')
+        'problems I found during the trial and the final run, and how I solved them:')
     r.table(['Problem', 'Cause', 'Solution'], [
         ['`eval $(minikube docker-env)` could not be used to build the image inside Minikube',
          'Minikube v1.39 uses containerd as the runtime by default, not Docker',
@@ -353,10 +368,16 @@ def build(template, out):
         ['With a 64Mi request, idle pods were already near the target',
          'Each idle pod uses roughly 15 to 20 Mi, which is a large share of a small request',
          'Set the request to 96Mi (idle is about 17%) and the limit to 384Mi so the load test cannot cause OOM kills'],
+        ['Web pods restarted when the database pod was deleted (Section 8.1)',
+         'node-postgres ends the process on an unhandled error from an idle pooled connection',
+         'Added `pool.on(\'error\')` in db.js, rebuilt the image and verified that the pods no longer restart'],
+        ['During the HPA test the single web pod was OOM-killed twice (Section 9.3)',
+         'All load hit one pod before new replicas were ready, and it passed its 384Mi limit',
+         'Kubernetes restarted it on its own; the HPA then spread the load over 7 pods. A higher minReplicas would avoid it'],
         ['Keeping my own laptop unchanged',
          'Minikube needs Docker, a 4 GB node and several downloads',
          'Ran everything on a temporary EC2 machine (CloudFormation) with VS Code in the browser'],
-    ], [3, 3, 4], caption='Problems found during the trial run')
+    ], [3, 3, 4], caption='Problems found and their solutions')
 
     # ------------------------------------------------------------------ 11. Repository
     r.h(1, '11. Source Code Repository')
@@ -374,7 +395,8 @@ def build(template, out):
         '**Deployments and Services:** the web Service balanced requests across all web replicas, and the '
         'web pods reached the single PostgreSQL replica through its ClusterIP Service by name.',
         '**Persistent storage:** the notices survived deleting and recreating the whole database Deployment, '
-        'because the data lives on the PV and not in the container.',
+        'because the data lives on the PV and not in the container. The same test also exposed a bug that '
+        'made the web pods restart when the database restarted, which I fixed.',
         HPA_CONCLUSION,
     ])
     r.p('The most useful lesson was that the HPA measures utilization against the pod\'s resource '
@@ -389,7 +411,7 @@ def build(template, out):
         '[5] Minikube Documentation, "Pushing images" and "Addons". https://minikube.sigs.k8s.io/docs/',
         '[6] Docker Official Images, "postgres". https://hub.docker.com/_/postgres',
     ]:
-        r.p(ref)
+        r.p(ref, align='left')
 
     r.h(1, 'Appendix A: Application Source Code', page_break=True)
     r.code(src('src/server.js'), title='src/server.js')
@@ -412,13 +434,13 @@ def hpa_section(r):
     r.p('Every 15 seconds the HPA controller reads the memory use of each web pod from metrics-server, '
         'averages it as a percentage of the 96Mi request, and computes the replica count it wants:')
     r.code('desiredReplicas = ceil( currentReplicas x currentUtilization / targetUtilization )')
-    r.table(['Situation', 'Replicas', 'Average use', 'Calculation', 'Result'], [
-        ['Idle after deployment', '3', '17%', 'ceil(3 x 17 / 70) = ceil(0.73)', '1 replica'],
-        ['Load starts', '1', '108%', 'ceil(1 x 108 / 70) = ceil(1.54)', '2 replicas'],
-        ['Load continues', '3', '139%', 'ceil(3 x 139 / 70) = ceil(5.96)', '6, limited to +2 per 30 s'],
-        ['Heavy load', '7', '104%', 'ceil(7 x 104 / 70) = 11', '7 (maxReplicas)'],
-        ['Load stopped', '7', '18%', 'ceil(7 x 18 / 70) = 2', '1 pod removed every 30 s, down to 1'],
-    ], [2.4, 1.2, 1.4, 3.2, 2.4], caption='Examples of the HPA calculation (values from this test)')
+    r.table(['Situation', 'Pods', 'Avg. use', 'Calculation', 'Result'], [
+        ['Idle, just after the HPA is created', '3', '19%', 'ceil(3 x 19 / 70) = ceil(0.81) = 1', '3 -> 2 -> 1 (1 pod per 30 s)'],
+        ['Load starts', '1', '207%', 'ceil(1 x 207 / 70) = ceil(2.96) = 3', '3 (at most +2 pods per 30 s)'],
+        ['Load continues', '3', '148%', 'ceil(3 x 148 / 70) = ceil(6.34) = 7', '5, then 7 (+2 per 30 s)'],
+        ['Load at the maximum', '7', '108%', 'ceil(7 x 108 / 70) = ceil(10.8) = 11', '7 (capped by maxReplicas)'],
+        ['Load stopped', '7', '17%', 'ceil(7 x 17 / 70) = ceil(1.7) = 2', '7 -> 6 -> ... -> 2, then 1'],
+    ], [2.6, 1.1, 1.2, 3.3, 2.6], caption='The HPA calculation with the values measured in this test')
     hpa_body(r)
 
 
@@ -428,19 +450,46 @@ def hpa_body(r):
     r.figure(img('t17_apply_hpa'), 'Creating the HPA. Right after creation the memory metric is not read yet')
     r.figure(img('t18_hpa_idle'), 'kubectl top pods and the HPA status while the app is idle')
     r.figure(img('t19_hpa_min_replicas'), 'With low memory use, the HPA scaled the idle web Deployment down to its minimum')
+    r.p('While the application is idle each web pod uses about 18Mi, which is 19% of its 96Mi request. '
+        'That is far below the 70% target, so the HPA removed two of the three replicas. The events at the '
+        'bottom of Figure {} show `New size: 2` and then `New size: 1` with the reason **All metrics below '
+        'target**. The behavior section, conditions and current metric are also listed.'.format(r.fig))
     r.h(2, '9.3 Scaling Up Under Memory Load')
     r.code('kubectl apply -f load-generator.yaml\n'
            'kubectl logs load-generator -n noticeboard --tail=6\n'
            'kubectl get hpa web-hpa -n noticeboard --watch')
     r.figure(img('t20_load_generator'), 'Starting the load generator; each line is one pod holding 10 MiB for 60 s')
     r.figure(img('t21_hpa_watch_up'), 'kubectl get hpa --watch: memory rises above 70% and the replica count climbs to 7')
+    r.p('Within a minute the single pod reached 207% of its request. The HPA scaled to 3, then to 5 and 7, '
+        'adding at most 2 pods every 30 seconds as set in the behavior section. Even with 7 pods the average '
+        'stayed above 100%, but the HPA did not go further because `maxReplicas` is 7.')
     r.figure(img('t22_pods_scaled_up'), 'Seven web pods running, with memory use spread across them')
+    r.p('`kubectl top` shows that the load is now spread over all seven pods (67Mi to 136Mi each). One pod, '
+        '`web-7666c498f-zlms6`, shows 2 restarts. The node\'s kernel log confirms the cause: '
+        '`Memory cgroup out of memory: Killed process ... (node) anon-rss:390460kB`. In the first minute it was '
+        'the only replica and received the whole load, so it went past its 384Mi limit before the new pods '
+        'were ready. Kubernetes restarted it on its own, and once the HPA had added pods the load was shared '
+        'and no more restarts happened. In production, a higher `minReplicas` or a lower target would give '
+        'more headroom for sudden load.')
     r.figure(img('t23_hpa_events_up'), 'kubectl describe hpa: the scaling events and their reasons')
     r.h(2, '9.4 Scaling Down After the Load Stops')
     r.code('kubectl delete pod load-generator -n noticeboard\n'
            'kubectl get hpa web-hpa -n noticeboard --watch')
     r.figure(img('t24_hpa_watch_down'), 'After the load generator is deleted, memory falls and the HPA removes pods one at a time')
     r.figure(img('t25_hpa_scaled_down'), 'Final state: back to the minimum, with the scale-down events')
+    r.p('About a minute after the load generator was deleted, the held memory was released and the average '
+        'fell to 17%. After the 60-second stabilization window, the HPA removed one pod every 30 seconds '
+        '(7, 6, 5, 4, 3, 2, 1), exactly as the scale-down policy says. The events list the whole run: three '
+        'scale-ups with the reason **memory resource utilization (percentage of request) above target**, '
+        'then six scale-downs with the reason **All metrics below target**.')
+    r.h(2, '9.5 Summary of the Test')
+    r.table(['Phase', 'Average memory', 'Replicas', 'What the HPA did'], [
+        ['Idle after deployment', '19%', '3 -> 1', 'Scaled down to minReplicas'],
+        ['Load generator started', '207%', '1 -> 3', 'Scale-up, +2 pods'],
+        ['Load continues', '148%', '3 -> 5 -> 7', 'Scale-up, +2 pods every 30 s'],
+        ['Load at maximum', '100% to 108%', '7', 'Held at maxReplicas'],
+        ['Load generator deleted', '23% then 17%', '7 -> 1', 'Scale-down, 1 pod every 30 s'],
+    ], [2.6, 2, 1.8, 3.6], caption='Replica count during the autoscaling test')
 
 
 if __name__ == '__main__':

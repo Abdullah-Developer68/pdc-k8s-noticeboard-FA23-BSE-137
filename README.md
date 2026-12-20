@@ -49,3 +49,23 @@ commands go through SSM Run Command (`infra/tools/ssmrun.sh`).
 | `infra/tools/01_setup.sh` | Install kubectl and Minikube, clone the repo, start the cluster, enable metrics-server |
 | `infra/tools/02_tools.sh` | Install the browser VS Code and the port 8080 forwarder to the NodePort |
 | `infra/tools/phase.sh <steps>` | Run one screenshot phase from `infra/tools/steps/` and download the screenshots |
+
+## Report
+
+`report/build_report.py` builds `Abdullah_FA23-BSE-137_PDC_Assignment4.docx` (saved one folder up) from the
+COMSATS template, using the cropped screenshots in `report/img/` and the architecture diagram
+(`report/architecture.dot`, rendered with Graphviz).
+
+## Before the viva
+
+The EC2 machine is stopped to save credits. To bring the demo back:
+
+```bash
+aws ec2 start-instances --profile Abdullah --region us-east-1 --instance-ids i-06e95968f7cfabe40
+# then, on the machine (SSM): minikube does not start by itself after a reboot
+minikube start && kubectl get all -n noticeboard
+```
+
+The public IP changes after a stop/start (no Elastic IP); the security group only allows the IP it was created
+for. When the course is over, delete everything with
+`aws cloudformation delete-stack --stack-name pdc-a4-minikube` (empty the `pdc-a4-evidence-*` bucket first).

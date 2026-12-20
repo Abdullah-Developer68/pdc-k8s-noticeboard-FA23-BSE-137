@@ -105,10 +105,10 @@ class Report:
         anchor = self._toc_anchor
         for level, text in self.toc:
             if level == 1:
-                xml = ('<w:p><w:pPr><w:spacing w:after="60" w:before="0" w:line="276"/><w:ind w:left="0"/><w:jc w:val="left"/></w:pPr>'
+                xml = ('<w:p><w:pPr><w:spacing w:after="40" w:before="20" w:line="240"/><w:ind w:left="0"/><w:jc w:val="left"/></w:pPr>'
                        f'<w:r><w:rPr>{FONT}<w:b/><w:bCs/><w:color w:val="000000"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>{_t(text)}</w:r></w:p>')
             else:
-                xml = ('<w:p><w:pPr><w:spacing w:after="30" w:before="0" w:line="276"/><w:ind w:left="400"/><w:jc w:val="left"/></w:pPr>'
+                xml = ('<w:p><w:pPr><w:spacing w:after="10" w:before="0" w:line="240"/><w:ind w:left="400"/><w:jc w:val="left"/></w:pPr>'
                        f'<w:r><w:rPr>{FONT}<w:b w:val="false"/><w:bCs w:val="false"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>{_t(text)}</w:r></w:p>')
             el = parse_xml(xml.replace('<w:p>', f'<w:p {W_NS}>', 1))
             anchor.addprevious(el)
@@ -122,9 +122,9 @@ class Report:
         if toc and level <= 2:
             self.toc.append((level, text))
 
-    def p(self, text, keep_next=False):
+    def p(self, text, keep_next=False, align='both'):
         kn = '<w:keepNext/>' if keep_next else ''
-        self._append(f'<w:p><w:pPr>{kn}<w:spacing w:after="120" w:before="0" w:line="276"/><w:jc w:val="both"/></w:pPr>'
+        self._append(f'<w:p><w:pPr>{kn}<w:spacing w:after="120" w:before="0" w:line="276"/><w:jc w:val="{align}"/></w:pPr>'
                      f'{rich_runs(text)}</w:p>')
 
     def bullets(self, items, numbered=False):
@@ -213,7 +213,7 @@ class Report:
                      f'<w:right w:type="dxa" w:w="140"/></w:tcMar></w:tcPr>{"".join(paras)}</w:tc></w:tr></w:tbl>')
         self._append('<w:p><w:pPr><w:spacing w:after="120" w:before="0"/></w:pPr></w:p>')
 
-    def figure(self, path, caption, width_in=6.27, max_height_in=8.3):
+    def figure(self, path, caption, width_in=6.27, max_height_in=7.2):
         w, h = Image.open(path).size
         width = width_in
         if h / w * width > max_height_in:
