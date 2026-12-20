@@ -22,9 +22,13 @@ image and deployed on a single-node Minikube cluster.
 ```bash
 minikube start --driver=docker --cpus=2 --memory=4096
 minikube addons enable metrics-server
-eval $(minikube docker-env)
 docker build -t noticeboard-web:1.0 .
+minikube image load noticeboard-web:1.0
 kubectl apply -f k8s/
 kubectl get all -n noticeboard
 minikube service web-service -n noticeboard --url
+
+# HPA demo: each request makes one pod hold 40 MiB for 4 minutes
+for i in $(seq 1 6); do curl -s -X POST "http://$(minikube ip):30080/api/load?mb=40&seconds=240"; echo; done
+kubectl get hpa web-hpa -n noticeboard --watch
 ```
