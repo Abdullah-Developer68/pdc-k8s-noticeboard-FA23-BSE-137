@@ -20,7 +20,7 @@ spec:
       containers:
         - name: web
           image: noticeboard-web:1.0
-          imagePullPolicy: IfNotPresent   # the image is built inside Minikube
+          imagePullPolicy: IfNotPresent   # loaded with "minikube image load"
           ports:
             - containerPort: 3000
               name: http
