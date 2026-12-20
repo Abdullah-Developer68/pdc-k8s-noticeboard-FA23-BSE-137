@@ -2,7 +2,7 @@
 
 Abdullah (FA23-BSE-137), CSC334 Parallel and Distributed Computing (DevOps).
 
-A small Node.js + Express web app that stores notices in PostgreSQL, packaged as a Docker
+A small Node.js + Express web app ("Campus Notice Board") that stores notices in PostgreSQL, packaged as a Docker
 image and deployed on a single-node Minikube cluster.
 
 | File | What it creates |
