@@ -31,7 +31,10 @@ def build(template, out):
     r.replace_text('[Topic]', 'Deployments, Services, PV/PVC and Horizontal Pod Autoscaler')
     r.set_cell_lines('Submitted By', ['Abdullah (FA23-BSE-137)'])
     r.replace_text('[Instructor Name]', 'Dr. Muhammad Imran')
-    r.replace_text('[Month DD, YYYY]', 'December 20, 2026')
+    for tbl in r.doc.tables:  # no submission date on the cover
+        for row in tbl.rows:
+            if row.cells[0].text.strip() == 'Submission Date':
+                row._tr.getparent().remove(row._tr)
     r.replace_text('[Course Code] Assignment #N', 'CSC334 Assignment 4')
     r.strip_sample_content(9)
 
